@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -178,11 +179,6 @@ func (m *RoomManager) Join(ctx context.Context, code, name string) (events.RoomS
 	m.broadcast(ctx, room, snapshot)
 
 	return snapshot, token, nil
-}
-
-func (m *RoomManager) Snapshot(ctx context.Context, code, token string) (events.RoomSnapshot, error) {
-	snapshot, _, err := m.SnapshotForPlayer(ctx, code, token)
-	return snapshot, err
 }
 
 // SnapshotForPlayer returns a shared snapshot and the caller's anonymous answer ID during voting.
@@ -609,6 +605,9 @@ func roomSnapshot(r *gameRoom) events.RoomSnapshot {
 			}
 			snapshot.Answers = append(snapshot.Answers, item)
 		}
+		sort.Slice(snapshot.Answers, func(i, j int) bool {
+			return snapshot.Answers[i].ID < snapshot.Answers[j].ID
+		})
 	}
 
 	return snapshot

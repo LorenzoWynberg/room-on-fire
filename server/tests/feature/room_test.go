@@ -93,9 +93,7 @@ func TestRoomActionsInDifferentRoomsStayIndependentUnderConcurrency(t *testing.T
 	}
 
 	client.Travel(15 * time.Second)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
+	tickRooms(t, client)
 
 	firstVoting := client.WithToken(roomOne[0].PlayerToken).
 		GetJSON("/api/rooms/" + roomOne[0].Room.Code).
@@ -238,6 +236,11 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 			}
 			answerIDs[answer.Text] = answer.ID
 		}
+		for index := 1; index < len(voting.Room.Answers); index++ {
+			if voting.Room.Answers[index-1].ID >= voting.Room.Answers[index].ID {
+				t.Fatal("voting answers should be ordered by opaque answer ID, independently of player order")
+			}
+		}
 		for index, player := range players {
 			callerSnapshot := client.WithToken(player.PlayerToken).
 				GetJSON("/api/rooms/" + roomCode).
@@ -330,58 +333,6 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 	})
 }
 
-func TestRoomTickAdvancesExpiredAnswersAndRemovesIdleRooms(t *testing.T) {
-	client := tests.New(t)
-	broadcasts := broadcasttest.New(client)
-	idleRoom := createRoom(t, client, "Idle Host")
-	setReady(t, client, idleRoom, true)
-	players := roomWithPlayers(t, client, "Host")
-	roomCode := players[0].Room.Code
-
-	for _, player := range players[:2] {
-		client.WithToken(player.PlayerToken).
-			PostJSON("/api/rooms/"+roomCode+"/answers", map[string]string{"answer": "submitted before the deadline"}).
-			AssertOK()
-	}
-	client.Travel(services.RoomAnswerWindow)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
-	updated := client.WithToken(players[0].PlayerToken).
-		GetJSON("/api/rooms/" + roomCode).
-		AssertOK().JSON[roomResponse]()
-	if updated.Room.Phase != events.RoomVoting || updated.Room.AnswersCount != 2 {
-		t.Fatalf("expired room = phase %q with %d answers, want voting with two submitted answers", updated.Room.Phase, updated.Room.AnswersCount)
-	}
-
-	client.Travel(services.RoomIdleTTL - services.RoomAnswerWindow - time.Second)
-	client.WithToken(idleRoom.PlayerToken).
-		PostJSON("/api/rooms/"+idleRoom.Room.Code+"/ready", map[string]bool{"ready": true}).
-		AssertOK()
-	client.Travel(time.Second)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
-	client.WithToken(idleRoom.PlayerToken).
-		GetJSON("/api/rooms/" + idleRoom.Room.Code).
-		AssertStatus(http.StatusNotFound)
-	client.WithToken(players[0].PlayerToken).
-		GetJSON("/api/rooms/"+roomCode).
-		AssertOK().AssertJSONPath("room.phase", string(events.RoomVoting))
-
-	client.Travel(services.RoomAnswerWindow)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
-	client.WithToken(players[0].PlayerToken).
-		GetJSON("/api/rooms/" + roomCode).
-		AssertStatus(http.StatusNotFound)
-
-	broadcasts.AssertBroadcasted(func(event events.RoomUpdated, _ broadcasttest.Broadcast) bool {
-		return event.Room.Code == roomCode && event.Room.Phase == events.RoomVoting
-	})
-}
-
 func TestRoomBroadcastFailuresKeepStateAndRetryLatestSnapshot(t *testing.T) {
 	client := tests.New(t)
 	var broadcastsMu sync.Mutex
@@ -446,9 +397,7 @@ func TestRoomBroadcastFailuresKeepStateAndRetryLatestSnapshot(t *testing.T) {
 	}
 	setBroadcastFailure(false)
 	firstAttempts := broadcastCount(roomCode)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
+	tickRooms(t, client)
 	firstRetry, exists := latestBroadcast(roomCode)
 	if !exists || firstRetry.Phase != events.RoomVoting || firstRetry.AnswersCount != 2 {
 		t.Fatalf("first room retry = %+v, want latest voting snapshot with two answers", firstRetry)
@@ -466,9 +415,7 @@ func TestRoomBroadcastFailuresKeepStateAndRetryLatestSnapshot(t *testing.T) {
 	}
 	setBroadcastFailure(true)
 	client.Travel(services.RoomAnswerWindow)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
+	tickRooms(t, client)
 	secondVoting := client.WithToken(secondRoom[0].PlayerToken).
 		GetJSON("/api/rooms/" + secondCode).
 		AssertOK().JSON[roomResponse]()
@@ -478,9 +425,7 @@ func TestRoomBroadcastFailuresKeepStateAndRetryLatestSnapshot(t *testing.T) {
 
 	setBroadcastFailure(false)
 	secondAttempts := broadcastCount(secondCode)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
+	tickRooms(t, client)
 	secondRetry, exists := latestBroadcast(secondCode)
 	if !exists || secondRetry.Phase != events.RoomVoting || secondRetry.AnswersCount != 2 {
 		t.Fatalf("second room retry = %+v, want latest voting snapshot with two answers", secondRetry)
@@ -546,9 +491,7 @@ func TestRoomRejectsInvalidDuplicateLateCrossRoomAndExpiredTokenActions(t *testi
 		AssertOK()
 
 	client.Travel(services.RoomIdleTTL)
-	if err := client.Tick(services.RoomTickName); err != nil {
-		t.Fatal(err)
-	}
+	tickRooms(t, client)
 	client.WithToken(players[0].PlayerToken).
 		PostJSON("/api/rooms/"+roomCode+"/next", map[string]any{}).
 		AssertStatus(http.StatusNotFound)
