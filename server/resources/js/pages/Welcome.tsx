@@ -170,6 +170,7 @@ export default function Welcome({ laravelVersion }: Props) {
     const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
     const roomRef = useRef<RoomSnapshot | null>(null);
     const tokenRef = useRef(initialToken);
+    const sessionGeneration = useRef(0);
     const ownAnswerLookupKey = useRef<string | null>(null);
     const checkedDeadline = useRef<string | null>(null);
     const connectedOnce = useRef(false);
@@ -205,6 +206,7 @@ export default function Welcome({ laravelVersion }: Props) {
     }, []);
 
     const clearSession = useCallback(() => {
+        sessionGeneration.current += 1;
         [
             roomTokenKey,
             roomCodeKey,
@@ -227,6 +229,8 @@ export default function Welcome({ laravelVersion }: Props) {
         setVotedAnswer(null);
         setOwnAnswerID(undefined);
         setAnswer('');
+        setBusy(false);
+        setLoading(false);
     }, []);
 
     const fetchRoom = useCallback(
@@ -234,12 +238,27 @@ export default function Welcome({ laravelVersion }: Props) {
             const token = tokenRef.current;
             const code = roomRef.current?.code ?? stored(roomCodeKey);
             if (!token || !code) return null;
+            const generation = sessionGeneration.current;
 
             try {
                 const envelope = await requestRoom(`/api/rooms/${encodeURIComponent(code)}`, token);
+                if (
+                    generation !== sessionGeneration.current ||
+                    token !== tokenRef.current ||
+                    code !== (roomRef.current?.code ?? stored(roomCodeKey))
+                ) {
+                    return null;
+                }
                 applyEnvelope(envelope);
                 return envelope;
             } catch (error) {
+                if (
+                    generation !== sessionGeneration.current ||
+                    token !== tokenRef.current ||
+                    code !== (roomRef.current?.code ?? stored(roomCodeKey))
+                ) {
+                    return null;
+                }
                 if (!silent) setMessage(roomError(error, 'Could not refresh the room. Please try again.'));
                 if (error instanceof RoomRequestError && (error.status === 401 || error.status === 404)) {
                     clearSession();
@@ -258,14 +277,20 @@ export default function Welcome({ laravelVersion }: Props) {
         }
 
         let cancelled = false;
+        const generation = sessionGeneration.current;
+        const isCurrentRestore = () =>
+            !cancelled &&
+            generation === sessionGeneration.current &&
+            tokenRef.current === initialToken &&
+            (roomRef.current?.code ?? stored(roomCodeKey)) === initialCode;
         void requestRoom(`/api/rooms/${encodeURIComponent(initialCode)}`, initialToken)
             .then((envelope) => {
-                if (cancelled) return;
+                if (!isCurrentRestore()) return;
                 applyEnvelope(envelope);
                 setLoading(false);
             })
             .catch((error: unknown) => {
-                if (cancelled) return;
+                if (!isCurrentRestore()) return;
                 clearSession();
                 setMessage(roomError(error, 'This room could not be restored.'));
                 setLoading(false);
@@ -328,6 +353,7 @@ export default function Welcome({ laravelVersion }: Props) {
             return;
         }
 
+        sessionGeneration.current += 1;
         tokenRef.current = token;
         save(roomTokenKey, token);
         save(roomCodeKey, envelope.room.code);
@@ -346,6 +372,8 @@ export default function Welcome({ laravelVersion }: Props) {
         setVotedAnswer(null);
         setOwnAnswerID(undefined);
         setMessage('');
+        setBusy(false);
+        setLoading(false);
         applyEnvelope(envelope);
         setEntryMode(null);
     };
@@ -354,13 +382,17 @@ export default function Welcome({ laravelVersion }: Props) {
         event.preventDefault();
         setBusy(true);
         setMessage('');
+        const generation = sessionGeneration.current;
         try {
             const envelope = await requestRoom('/api/rooms', undefined, { name: name.trim() });
+            if (generation !== sessionGeneration.current) return;
             saveEntry(envelope, true, name.trim());
         } catch (error) {
-            setMessage(roomError(error, 'Could not start a room. Check your name and try again.'));
+            if (generation === sessionGeneration.current) {
+                setMessage(roomError(error, 'Could not start a room. Check your name and try again.'));
+            }
         } finally {
-            setBusy(false);
+            if (generation === sessionGeneration.current) setBusy(false);
         }
     };
 
@@ -368,16 +400,20 @@ export default function Welcome({ laravelVersion }: Props) {
         event.preventDefault();
         setBusy(true);
         setMessage('');
+        const generation = sessionGeneration.current;
         try {
             const code = roomCode.trim().toUpperCase();
             const envelope = await requestRoom(`/api/rooms/${encodeURIComponent(code)}/join`, undefined, {
                 name: name.trim(),
             });
+            if (generation !== sessionGeneration.current) return;
             saveEntry(envelope, false, name.trim());
         } catch (error) {
-            setMessage(roomError(error, 'Could not join that room. Check the code and try again.'));
+            if (generation === sessionGeneration.current) {
+                setMessage(roomError(error, 'Could not join that room. Check the code and try again.'));
+            }
         } finally {
-            setBusy(false);
+            if (generation === sessionGeneration.current) setBusy(false);
         }
     };
 
@@ -396,15 +432,29 @@ export default function Welcome({ laravelVersion }: Props) {
 
         setBusy(true);
         setMessage('');
+        const generation = sessionGeneration.current;
         try {
             const envelope = await requestRoom(`/api/rooms/${encodeURIComponent(code)}${path}`, token, body);
+            if (
+                generation !== sessionGeneration.current ||
+                token !== tokenRef.current ||
+                code !== roomRef.current?.code
+            ) {
+                return null;
+            }
             applyEnvelope(envelope);
             return envelope;
         } catch (error) {
-            setMessage(roomError(error, fallback, action));
+            if (
+                generation === sessionGeneration.current &&
+                token === tokenRef.current &&
+                code === roomRef.current?.code
+            ) {
+                setMessage(roomError(error, fallback, action));
+            }
             return null;
         } finally {
-            setBusy(false);
+            if (generation === sessionGeneration.current) setBusy(false);
         }
     };
 
