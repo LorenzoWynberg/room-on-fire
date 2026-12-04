@@ -54,21 +54,22 @@ type gameRoom struct {
 	// The lock covers state changes and their immediate broadcasts to preserve per-room event order.
 	mu sync.Mutex
 
-	code             string
-	phase            events.RoomPhase
-	round            int
-	hostPlayerID     string
-	prompt           string
-	deadline         time.Time
-	lastActivity     time.Time
-	players          map[string]*player
-	playerOrder      []string
-	answers          map[string]string
-	answerIDs        map[string]string
-	answerOwners     map[string]string
-	votes            map[string]string
-	usedPrompts      map[string]struct{}
-	pendingBroadcast *events.RoomSnapshot
+	code                     string
+	phase                    events.RoomPhase
+	round                    int
+	hostPlayerID             string
+	prompt                   string
+	deadline                 time.Time
+	lastActivity             time.Time
+	players                  map[string]*player
+	playerOrder              []string
+	answers                  map[string]string
+	answerIDs                map[string]string
+	answerOwners             map[string]string
+	votes                    map[string]string
+	usedPrompts              map[string]struct{}
+	pendingBroadcast         *events.RoomSnapshot
+	broadcastFailureReported bool
 }
 
 type player struct {
@@ -608,10 +609,14 @@ func broadcastRoom(ctx context.Context, snapshot events.RoomSnapshot) error {
 func (m *RoomManager) broadcast(ctx context.Context, room *gameRoom, snapshot events.RoomSnapshot) {
 	room.pendingBroadcast = &snapshot
 	if err := m.broadcaster(ctx, snapshot); err != nil {
-		laravel.Report(ctx, fmt.Errorf("broadcasting room %s update: %w", snapshot.Code, err))
+		if !room.broadcastFailureReported {
+			laravel.Report(ctx, fmt.Errorf("broadcasting room %s update: %w", snapshot.Code, err))
+			room.broadcastFailureReported = true
+		}
 		return
 	}
 	room.pendingBroadcast = nil
+	room.broadcastFailureReported = false
 }
 
 func normalizePlayerName(name string) (string, error) {
