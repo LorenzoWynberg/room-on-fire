@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math/big"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -56,6 +57,7 @@ type gameRoom struct {
 	mu sync.Mutex
 
 	code                     string
+	revision                 uint64
 	phase                    events.RoomPhase
 	round                    int
 	hostPlayerID             string
@@ -565,7 +567,9 @@ func (r *gameRoom) hasPlayerToken(token string) bool {
 }
 
 func roomSnapshot(r *gameRoom) events.RoomSnapshot {
+	r.revision++
 	snapshot := events.RoomSnapshot{
+		Revision:     strconv.FormatUint(r.revision, 10),
 		Code:         r.code,
 		Phase:        r.phase,
 		Round:        r.round,

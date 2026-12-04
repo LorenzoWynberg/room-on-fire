@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/events"
+	"app/handlers/roomapi"
 	"app/services"
 	"app/tests"
 )
@@ -39,7 +41,7 @@ func TestRoomTickAdvancesExpiredAnswersAndRemovesIdleRooms(t *testing.T) {
 	tickRooms(t, client)
 	updated := client.WithToken(players[0].PlayerToken).
 		GetJSON("/api/rooms/" + roomCode).
-		AssertOK().JSON[roomResponse]()
+		AssertOK().JSON[roomapi.Response]()
 	if updated.Room.Phase != events.RoomVoting || updated.Room.AnswersCount != 2 {
 		t.Fatalf("expired room = phase %q with %d answers, want voting with two submitted answers", updated.Room.Phase, updated.Room.AnswersCount)
 	}
@@ -64,6 +66,21 @@ func TestRoomTickAdvancesExpiredAnswersAndRemovesIdleRooms(t *testing.T) {
 		AssertStatus(http.StatusNotFound)
 
 	broadcasts.AssertBroadcasted(func(event events.RoomUpdated, _ broadcasttest.Broadcast) bool {
-		return event.Room.Code == roomCode && event.Room.Phase == events.RoomVoting
+		if event.Room.Code != roomCode || event.Room.Phase != events.RoomVoting {
+			return false
+		}
+
+		broadcastRevision, err := strconv.ParseUint(event.Room.Revision, 10, 64)
+		if err != nil {
+			t.Errorf("tick broadcast revision %q is invalid: %v", event.Room.Revision, err)
+			return false
+		}
+		responseRevision, err := strconv.ParseUint(updated.Room.Revision, 10, 64)
+		if err != nil {
+			t.Errorf("snapshot response revision %q is invalid: %v", updated.Room.Revision, err)
+			return false
+		}
+
+		return broadcastRevision < responseRevision
 	})
 }

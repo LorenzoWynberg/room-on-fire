@@ -17,16 +17,13 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/events"
+	"app/handlers/roomapi"
 	"app/prompts"
 	"app/services"
 	"app/tests"
 )
 
-type roomResponse struct {
-	Room        events.RoomSnapshot `json:"room"`
-	PlayerToken string              `json:"player_token"`
-	OwnAnswerID string              `json:"own_answer_id"`
-}
+type roomResponse = roomapi.Response
 
 func TestRoomActionsInDifferentRoomsStayIndependentUnderConcurrency(t *testing.T) {
 	client := tests.New(t)
@@ -245,8 +242,8 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 			callerSnapshot := client.WithToken(player.PlayerToken).
 				GetJSON("/api/rooms/" + roomCode).
 				AssertOK().JSON[roomResponse]()
-			if want := answerIDs[answers[index]]; callerSnapshot.OwnAnswerID != want {
-				t.Errorf("player %d own_answer_id = %q, want %q", index+1, callerSnapshot.OwnAnswerID, want)
+			if want := answerIDs[answers[index]]; callerSnapshot.OwnAnswerID == nil || *callerSnapshot.OwnAnswerID != want {
+				t.Errorf("player %d own_answer_id = %v, want %q", index+1, callerSnapshot.OwnAnswerID, want)
 			}
 		}
 

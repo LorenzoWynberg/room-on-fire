@@ -17,6 +17,7 @@ const (
 )
 
 type RoomSnapshot struct {
+	Revision     string       `json:"revision"`
 	Code         string       `json:"code"`
 	Phase        RoomPhase    `json:"phase"`
 	Round        int          `json:"round"`

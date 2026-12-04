@@ -23,6 +23,7 @@ interface RoomAnswer {
 }
 
 interface RoomSnapshot {
+    revision: string;
     code: string;
     phase: RoomPhase;
     round: number;
@@ -176,6 +177,8 @@ export default function Welcome({ laravelVersion }: Props) {
     const applyEnvelope = useCallback((envelope: RoomEnvelope) => {
         const previous = roomRef.current;
         const next = envelope.room;
+        if (previous?.code === next.code && BigInt(next.revision) <= BigInt(previous.revision)) return;
+
         roomRef.current = next;
         setRoom(next);
 
