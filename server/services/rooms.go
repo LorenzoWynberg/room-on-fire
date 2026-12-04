@@ -181,15 +181,21 @@ func (m *RoomManager) Join(ctx context.Context, code, name string) (events.RoomS
 }
 
 func (m *RoomManager) Snapshot(ctx context.Context, code, token string) (events.RoomSnapshot, error) {
+	snapshot, _, err := m.SnapshotForPlayer(ctx, code, token)
+	return snapshot, err
+}
+
+// SnapshotForPlayer returns a shared snapshot and the caller's anonymous answer ID during voting.
+func (m *RoomManager) SnapshotForPlayer(ctx context.Context, code, token string) (events.RoomSnapshot, string, error) {
 	room, err := m.lockRoom(code)
 	if err != nil {
-		return events.RoomSnapshot{}, err
+		return events.RoomSnapshot{}, "", err
 	}
 	defer room.mu.Unlock()
 
 	now := date.Now(ctx)
 	if room.isExpired(now) || !room.hasPlayerToken(token) {
-		return events.RoomSnapshot{}, ErrRoomNotFound
+		return events.RoomSnapshot{}, "", ErrRoomNotFound
 	}
 	if snapshots := room.advanceDue(now); len(snapshots) > 0 {
 		room.lastActivity = now
@@ -200,7 +206,13 @@ func (m *RoomManager) Snapshot(ctx context.Context, code, token string) (events.
 		m.broadcast(ctx, room, *room.pendingBroadcast)
 	}
 
-	return roomSnapshot(room), nil
+	snapshot := roomSnapshot(room)
+	var ownAnswerID string
+	if room.phase == events.RoomVoting {
+		ownAnswerID = room.answerIDs[room.playerForToken(token).id]
+	}
+
+	return snapshot, ownAnswerID, nil
 }
 
 func (m *RoomManager) SetReady(ctx context.Context, code, token string, ready bool) (events.RoomSnapshot, error) {

@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 type roomResponse struct {
 	Room        events.RoomSnapshot `json:"room"`
 	PlayerToken string              `json:"player_token"`
+	OwnAnswerID string              `json:"own_answer_id"`
 }
 
 func TestRoomActionsInDifferentRoomsStayIndependentUnderConcurrency(t *testing.T) {
@@ -195,6 +197,9 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 	players := roomWithPlayers(t, client, "Host")
 	roomCode := players[0].Room.Code
 	seenPrompts := make(map[string]struct{}, services.RoomTotalRounds)
+	client.WithToken(players[0].PlayerToken).
+		GetJSON("/api/rooms/" + roomCode).
+		AssertOK().AssertJSONMissingPath("own_answer_id")
 
 	for round := 1; round <= services.RoomTotalRounds; round++ {
 		started := client.WithToken(players[0].PlayerToken).
@@ -233,6 +238,14 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 			}
 			answerIDs[answer.Text] = answer.ID
 		}
+		for index, player := range players {
+			callerSnapshot := client.WithToken(player.PlayerToken).
+				GetJSON("/api/rooms/" + roomCode).
+				AssertOK().JSON[roomResponse]()
+			if want := answerIDs[answers[index]]; callerSnapshot.OwnAnswerID != want {
+				t.Errorf("player %d own_answer_id = %q, want %q", index+1, callerSnapshot.OwnAnswerID, want)
+			}
+		}
 
 		voteFor := []string{answers[1], answers[2], answers[0]}
 		for index, player := range players {
@@ -260,6 +273,9 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 				t.Errorf("player %q score = %d after round %d, want one point per round", player.Name, player.Score, round)
 			}
 		}
+		client.WithToken(players[0].PlayerToken).
+			GetJSON("/api/rooms/" + roomCode).
+			AssertOK().AssertJSONMissingPath("own_answer_id")
 
 		if round < services.RoomTotalRounds {
 			client.WithToken(players[0].PlayerToken).
@@ -277,6 +293,25 @@ func TestRoomAnswerAuthorsStayHiddenUntilResultsAndRoundsUseUniquePrompts(t *tes
 
 	broadcasts.AssertBroadcasted(func(event events.RoomUpdated, broadcast broadcasttest.Broadcast) bool {
 		if event.Room.Phase != events.RoomVoting {
+			return false
+		}
+		payload, err := json.Marshal(event)
+		if err != nil {
+			t.Errorf("marshal room update: %v", err)
+			return false
+		}
+		var fields map[string]any
+		if err := json.Unmarshal(payload, &fields); err != nil {
+			t.Errorf("unmarshal room update: %v", err)
+			return false
+		}
+		if _, exposed := fields["own_answer_id"]; exposed {
+			t.Error("room update exposed a caller-only answer marker")
+			return false
+		}
+		roomFields, _ := fields["room"].(map[string]any)
+		if _, exposed := roomFields["own_answer_id"]; exposed {
+			t.Error("room update exposed the caller-only answer marker")
 			return false
 		}
 		if len(broadcast.Channels) != 1 || broadcast.Channels[0].String() != "private-rooms."+roomCode {

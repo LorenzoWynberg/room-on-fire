@@ -14,6 +14,7 @@ import (
 type Response struct {
 	Room        events.RoomSnapshot `json:"room"`
 	PlayerToken string              `json:"player_token,omitempty"`
+	OwnAnswerID *string             `json:"own_answer_id,omitempty"`
 }
 
 func RequirePlayerToken(r *web.Request) (string, *web.Response) {
