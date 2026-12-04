@@ -4,11 +4,11 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/models"
+	"app/services"
 )
 
 func Channels(channel *routing.Channels) {
-	channel.Private("example-channel", func(_ *web.Request, _ *models.User) (bool, error) {
-		return true, nil
+	channel.PrivateRequest("rooms.{code}", func(r *web.Request) (bool, error) {
+		return services.From(r).Rooms.AuthorizeChannel(r, r.PathValue("code"), r.BearerToken()), nil
 	})
 }
