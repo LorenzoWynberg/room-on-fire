@@ -1,6 +1,8 @@
 package feature_test
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -343,6 +345,114 @@ func TestRoomTickAdvancesExpiredAnswersAndRemovesIdleRooms(t *testing.T) {
 	broadcasts.AssertBroadcasted(func(event events.RoomUpdated, _ broadcasttest.Broadcast) bool {
 		return event.Room.Code == roomCode && event.Room.Phase == events.RoomVoting
 	})
+}
+
+func TestRoomBroadcastFailuresKeepStateAndRetryLatestSnapshot(t *testing.T) {
+	client := tests.New(t)
+	var broadcastsMu sync.Mutex
+	shouldFail := true
+	var sent []events.RoomSnapshot
+	manager := services.NewRoomManagerWithBroadcaster(func(_ context.Context, snapshot events.RoomSnapshot) error {
+		broadcastsMu.Lock()
+		defer broadcastsMu.Unlock()
+
+		sent = append(sent, snapshot)
+		if shouldFail {
+			return errors.New("Reverb unavailable")
+		}
+
+		return nil
+	})
+	services.From(client.Context()).Rooms = manager
+
+	players := roomWithPlayers(t, client, "First Host")
+	roomCode := players[0].Room.Code
+	for _, player := range players[:2] {
+		client.WithToken(player.PlayerToken).
+			PostJSON("/api/rooms/"+roomCode+"/answers", map[string]string{"answer": "submitted before the deadline"}).
+			AssertOK()
+	}
+	client.Travel(services.RoomAnswerWindow)
+	voting := client.WithToken(players[0].PlayerToken).
+		GetJSON("/api/rooms/" + roomCode).
+		AssertOK().JSON[roomResponse]()
+	if voting.Room.Phase != events.RoomVoting || voting.Room.AnswersCount != 2 {
+		t.Fatalf("snapshot-triggered expiry returned phase %q with %d answers, want voting with two", voting.Room.Phase, voting.Room.AnswersCount)
+	}
+
+	setBroadcastFailure := func(shouldFailValue bool) {
+		broadcastsMu.Lock()
+		shouldFail = shouldFailValue
+		broadcastsMu.Unlock()
+	}
+	latestBroadcast := func(code string) (events.RoomSnapshot, bool) {
+		broadcastsMu.Lock()
+		defer broadcastsMu.Unlock()
+
+		for index := len(sent) - 1; index >= 0; index-- {
+			if sent[index].Code == code {
+				return sent[index], true
+			}
+		}
+		return events.RoomSnapshot{}, false
+	}
+	broadcastCount := func(code string) int {
+		broadcastsMu.Lock()
+		defer broadcastsMu.Unlock()
+
+		count := 0
+		for _, snapshot := range sent {
+			if snapshot.Code == code {
+				count++
+			}
+		}
+
+		return count
+	}
+	setBroadcastFailure(false)
+	firstAttempts := broadcastCount(roomCode)
+	if err := client.Tick(services.RoomTickName); err != nil {
+		t.Fatal(err)
+	}
+	firstRetry, exists := latestBroadcast(roomCode)
+	if !exists || firstRetry.Phase != events.RoomVoting || firstRetry.AnswersCount != 2 {
+		t.Fatalf("first room retry = %+v, want latest voting snapshot with two answers", firstRetry)
+	}
+	if got := broadcastCount(roomCode) - firstAttempts; got != 1 {
+		t.Fatalf("first tick retried %d snapshots for one room, want only the latest", got)
+	}
+
+	secondRoom := roomWithPlayers(t, client, "Second Host")
+	secondCode := secondRoom[0].Room.Code
+	for _, player := range secondRoom[:2] {
+		client.WithToken(player.PlayerToken).
+			PostJSON("/api/rooms/"+secondCode+"/answers", map[string]string{"answer": "submitted before the deadline"}).
+			AssertOK()
+	}
+	setBroadcastFailure(true)
+	client.Travel(services.RoomAnswerWindow)
+	if err := client.Tick(services.RoomTickName); err != nil {
+		t.Fatal(err)
+	}
+	secondVoting := client.WithToken(secondRoom[0].PlayerToken).
+		GetJSON("/api/rooms/" + secondCode).
+		AssertOK().JSON[roomResponse]()
+	if secondVoting.Room.Phase != events.RoomVoting || secondVoting.Room.AnswersCount != 2 {
+		t.Fatalf("tick-triggered expiry returned phase %q with %d answers, want voting with two", secondVoting.Room.Phase, secondVoting.Room.AnswersCount)
+	}
+
+	setBroadcastFailure(false)
+	secondAttempts := broadcastCount(secondCode)
+	if err := client.Tick(services.RoomTickName); err != nil {
+		t.Fatal(err)
+	}
+	secondRetry, exists := latestBroadcast(secondCode)
+	if !exists || secondRetry.Phase != events.RoomVoting || secondRetry.AnswersCount != 2 {
+		t.Fatalf("second room retry = %+v, want latest voting snapshot with two answers", secondRetry)
+	}
+	if got := broadcastCount(secondCode) - secondAttempts; got != 1 {
+		t.Fatalf("second tick retried %d snapshots for one room, want only the latest", got)
+	}
 }
 
 func TestRoomRejectsInvalidDuplicateLateCrossRoomAndExpiredTokenActions(t *testing.T) {

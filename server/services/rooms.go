@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/date"
 	"go.laravel.com/event"
 
@@ -22,13 +23,14 @@ import (
 )
 
 const (
-	RoomTickName       = "advance-guest-rooms"
-	RoomIdleTTL        = 15 * time.Minute
-	RoomAnswerWindow   = 30 * time.Second
-	RoomMaxPlayers     = 8
-	RoomMinPlayers     = 3
-	RoomTotalRounds    = 5
-	RoomAnswerMaxChars = 120
+	RoomTickName           = "advance-guest-rooms"
+	RoomIdleTTL            = 15 * time.Minute
+	RoomAnswerWindow       = 30 * time.Second
+	RoomPlayerNameMaxChars = 24
+	RoomMaxPlayers         = 8
+	RoomMinPlayers         = 3
+	RoomTotalRounds        = 5
+	RoomAnswerMaxChars     = 120
 )
 
 var (
@@ -41,28 +43,32 @@ var (
 const roomCodeChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 type RoomManager struct {
-	mu    sync.RWMutex
-	rooms map[string]*gameRoom
+	mu          sync.RWMutex
+	rooms       map[string]*gameRoom
+	broadcaster RoomBroadcaster
 }
+
+type RoomBroadcaster func(context.Context, events.RoomSnapshot) error
 
 type gameRoom struct {
 	// The lock covers state changes and their immediate broadcasts to preserve per-room event order.
 	mu sync.Mutex
 
-	code         string
-	phase        events.RoomPhase
-	round        int
-	hostPlayerID string
-	prompt       string
-	deadline     time.Time
-	lastActivity time.Time
-	players      map[string]*player
-	playerOrder  []string
-	answers      map[string]string
-	answerIDs    map[string]string
-	answerOwners map[string]string
-	votes        map[string]string
-	usedPrompts  map[string]struct{}
+	code             string
+	phase            events.RoomPhase
+	round            int
+	hostPlayerID     string
+	prompt           string
+	deadline         time.Time
+	lastActivity     time.Time
+	players          map[string]*player
+	playerOrder      []string
+	answers          map[string]string
+	answerIDs        map[string]string
+	answerOwners     map[string]string
+	votes            map[string]string
+	usedPrompts      map[string]struct{}
+	pendingBroadcast *events.RoomSnapshot
 }
 
 type player struct {
@@ -74,7 +80,16 @@ type player struct {
 }
 
 func NewRoomManager() *RoomManager {
-	return &RoomManager{rooms: make(map[string]*gameRoom)}
+	return NewRoomManagerWithBroadcaster(broadcastRoom)
+}
+
+// NewRoomManagerWithBroadcaster builds a room manager with a replaceable snapshot publisher.
+func NewRoomManagerWithBroadcaster(broadcaster RoomBroadcaster) *RoomManager {
+	if broadcaster == nil {
+		broadcaster = broadcastRoom
+	}
+
+	return &RoomManager{rooms: make(map[string]*gameRoom), broadcaster: broadcaster}
 }
 
 func (m *RoomManager) Create(ctx context.Context, name string) (events.RoomSnapshot, string, error) {
@@ -155,17 +170,11 @@ func (m *RoomManager) Join(ctx context.Context, code, name string) (events.RoomS
 		return events.RoomSnapshot{}, "", ErrRoomConflict
 	}
 
-	previousActivity := room.lastActivity
 	room.players[playerID] = &player{id: playerID, name: name, tokenHash: tokenHash}
 	room.playerOrder = append(room.playerOrder, playerID)
 	room.lastActivity = now
 	snapshot := roomSnapshot(room)
-	if err := broadcastRoom(ctx, snapshot); err != nil {
-		delete(room.players, playerID)
-		room.playerOrder = room.playerOrder[:len(room.playerOrder)-1]
-		room.lastActivity = previousActivity
-		return events.RoomSnapshot{}, "", err
-	}
+	m.broadcast(ctx, room, snapshot)
 
 	return snapshot, token, nil
 }
@@ -184,10 +193,10 @@ func (m *RoomManager) Snapshot(ctx context.Context, code, token string) (events.
 	if snapshots := room.advanceDue(now); len(snapshots) > 0 {
 		room.lastActivity = now
 		for _, snapshot := range snapshots {
-			if err := broadcastRoom(ctx, snapshot); err != nil {
-				return roomSnapshot(room), err
-			}
+			m.broadcast(ctx, room, snapshot)
 		}
+	} else if room.pendingBroadcast != nil {
+		m.broadcast(ctx, room, *room.pendingBroadcast)
 	}
 
 	return roomSnapshot(room), nil
@@ -343,7 +352,6 @@ func (m *RoomManager) Tick(ctx context.Context) error {
 	}
 	m.mu.RUnlock()
 
-	var failures []error
 	for _, reference := range rooms {
 		code, room := reference.code, reference.room
 		room.mu.Lock()
@@ -366,15 +374,15 @@ func (m *RoomManager) Tick(ctx context.Context) error {
 		if snapshots := room.advanceDue(now); len(snapshots) > 0 {
 			room.lastActivity = now
 			for _, snapshot := range snapshots {
-				if err := broadcastRoom(ctx, snapshot); err != nil {
-					failures = append(failures, fmt.Errorf("broadcasting room %s update: %w", snapshot.Code, err))
-				}
+				m.broadcast(ctx, room, snapshot)
 			}
+		} else if room.pendingBroadcast != nil {
+			m.broadcast(ctx, room, *room.pendingBroadcast)
 		}
 		room.mu.Unlock()
 	}
 
-	return errors.Join(failures...)
+	return nil
 }
 
 func (m *RoomManager) update(ctx context.Context, code, token string, action func(*gameRoom, time.Time) (bool, error)) (events.RoomSnapshot, error) {
@@ -391,9 +399,7 @@ func (m *RoomManager) update(ctx context.Context, code, token string, action fun
 	if snapshots := room.advanceDue(now); len(snapshots) > 0 {
 		room.lastActivity = now
 		for _, snapshot := range snapshots {
-			if err := broadcastRoom(ctx, snapshot); err != nil {
-				return roomSnapshot(room), err
-			}
+			m.broadcast(ctx, room, snapshot)
 		}
 	}
 
@@ -404,9 +410,7 @@ func (m *RoomManager) update(ctx context.Context, code, token string, action fun
 	snapshot := roomSnapshot(room)
 	if changed {
 		room.lastActivity = now
-		if err := broadcastRoom(ctx, snapshot); err != nil {
-			return snapshot, err
-		}
+		m.broadcast(ctx, room, snapshot)
 	}
 
 	return snapshot, nil
@@ -601,9 +605,18 @@ func broadcastRoom(ctx context.Context, snapshot events.RoomSnapshot) error {
 	return event.Dispatch(ctx, events.RoomUpdated{Room: snapshot})
 }
 
+func (m *RoomManager) broadcast(ctx context.Context, room *gameRoom, snapshot events.RoomSnapshot) {
+	room.pendingBroadcast = &snapshot
+	if err := m.broadcaster(ctx, snapshot); err != nil {
+		laravel.Report(ctx, fmt.Errorf("broadcasting room %s update: %w", snapshot.Code, err))
+		return
+	}
+	room.pendingBroadcast = nil
+}
+
 func normalizePlayerName(name string) (string, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 24 {
+	if name == "" || utf8.RuneCountInString(name) > RoomPlayerNameMaxChars {
 		return "", ErrRoomInvalid
 	}
 
