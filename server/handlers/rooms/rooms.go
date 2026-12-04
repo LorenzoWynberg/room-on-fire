@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/events"
 	"app/handlers/roomapi"
 	"app/services"
 )
@@ -39,10 +40,15 @@ func Show(r *web.Request) *web.Response {
 		return response
 	}
 
-	room, err := services.From(r).Rooms.Snapshot(r, r.PathValue("code"), token)
+	room, ownAnswerID, err := services.From(r).Rooms.SnapshotForPlayer(r, r.PathValue("code"), token)
 	if err != nil {
 		return roomapi.Error(err)
 	}
 
-	return web.JSON(roomapi.Response{Room: room})
+	var ownAnswerMarker *string
+	if room.Phase == events.RoomVoting {
+		ownAnswerMarker = &ownAnswerID
+	}
+
+	return web.JSON(roomapi.Response{Room: room, OwnAnswerID: ownAnswerMarker})
 }
