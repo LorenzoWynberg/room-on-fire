@@ -9,7 +9,7 @@ Room on Fire is an account-free party game built with Laravel for Go v0.2.0. Gue
 - Go 1.27, as declared in `server/go.mod`.
 - Node.js `^22.18.0`, `^24.11.0`, or `>=26.0.0`, as allowed by `server/package.json`.
 - PostgreSQL available locally. The example database URL is `postgres://postgres@127.0.0.1/laravel`.
-- The Laravel for Go `laravel` CLI, available on your `PATH`.
+- The Laravel for Go `laravel` CLI is convenient, but optional; Go can run the same application commands if it is unavailable.
 
 ### Install and migrate
 
@@ -26,6 +26,12 @@ Start a local PostgreSQL server and make sure the database and credentials match
 laravel migrate
 ```
 
+If the `laravel` CLI is not installed, run the command through Go instead:
+
+```sh
+go run . migrate
+```
+
 The example file sets `APP_URL=http://localhost:8000`; the application is available at the URL configured by `APP_URL`.
 
 ### Run the application
@@ -40,6 +46,12 @@ By default, `.env.example` sets `BROADCAST_CONNECTION=log`, which writes broadca
 
 ```sh
 laravel reverb:start
+```
+
+If the `laravel` CLI is not installed, use the Go fallback:
+
+```sh
+go run . reverb:start
 ```
 
 The example environment exposes Reverb's browser-facing values through `VITE_REVERB_*`. Restart Vite after changing those values so the browser bundle receives the updated configuration.

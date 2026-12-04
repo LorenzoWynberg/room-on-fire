@@ -8,7 +8,7 @@ Creating or joining a room creates a guest player and returns an opaque `player_
 
 Room state is held in the server process's memory. Restarting that process loses its active rooms and guest tokens. A room expires after 15 minutes without a successful room mutation or phase transition. An ordinary authenticated snapshot read does not refresh that idle timeout. If a snapshot read observes an elapsed answer deadline and advances the phase, that transition does refresh activity.
 
-Room codes are four uppercase letters or digits. Player names are trimmed and must contain 1–24 characters. A room holds up to 8 players; at least 3 players must be present and every player must be ready before the host can start. Answers are trimmed and must contain 1–120 characters.
+Room codes are generated as four uppercase letters or digits. The route accepts four alphanumeric characters, and the service normalizes codes to uppercase, so a lowercase code resolves to the same room. Player names are trimmed and must contain 1–24 characters. A room holds up to 8 players; at least 3 players must be present and every player must be ready before the host can start. Answers are trimmed and must contain 1–120 characters.
 
 ## HTTP API
 
