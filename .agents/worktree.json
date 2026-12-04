@@ -1,0 +1,45 @@
+{
+  "integrationBranch": "main",
+  "envFiles": ["server/.env"],
+  "install": "cd server && npm ci && go mod download",
+  "gate": "cd server && go test ./... && go vet ./... && npm run check && npm run build",
+  "preflight": "cd server && npm run check",
+  "targetedTest": "cd server && go test ./tests/feature -run {names}",
+  "format": "cd server && gofmt -w . && npm run check:fix",
+  "sharedResources": [
+    {
+      "resource": "Go module and build caches",
+      "isolatedBy": "Go's content-addressed module and build caches support concurrent worktree access"
+    }
+  ],
+  "frameworkSkills": [
+    {
+      "skill": "server/.agents/skills/writing-laravel-go-apps/SKILL.md",
+      "when": "Any Laravel Go application code"
+    },
+    {
+      "skill": "server/.agents/skills/testing-laravel-go-apps/SKILL.md",
+      "when": "Adding or changing tests"
+    },
+    {
+      "skill": "server/.agents/skills/validation-and-input/SKILL.md",
+      "when": "Request input or API validation"
+    },
+    {
+      "skill": "server/.agents/skills/auth-and-authorization/SKILL.md",
+      "when": "Authentication or authorization"
+    },
+    {
+      "skill": "server/.agents/skills/inertia-frontend/SKILL.md",
+      "when": "React, Inertia, or Vite frontend work"
+    },
+    {
+      "skill": "server/.agents/skills/database-and-models/SKILL.md",
+      "when": "Database schema, models, or persistence"
+    },
+    {
+      "skill": "server/.agents/skills/queues-and-workflows/SKILL.md",
+      "when": "Jobs, queues, events, or workflows"
+    }
+  ]
+}
