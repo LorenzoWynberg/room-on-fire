@@ -171,7 +171,6 @@ export default function Welcome({ laravelVersion }: Props) {
     const roomRef = useRef<RoomSnapshot | null>(null);
     const tokenRef = useRef(initialToken);
     const sessionGeneration = useRef(0);
-    const entryRequestGeneration = useRef(0);
     const ownAnswerLookupKey = useRef<string | null>(null);
     const checkedDeadline = useRef<string | null>(null);
     const connectedOnce = useRef(false);
@@ -386,19 +385,16 @@ export default function Welcome({ laravelVersion }: Props) {
         setBusy(true);
         setMessage('');
         const generation = sessionGeneration.current;
-        const entryGeneration = ++entryRequestGeneration.current;
         try {
             const envelope = await requestRoom('/api/rooms', undefined, { name: name.trim() });
-            if (generation !== sessionGeneration.current || entryGeneration !== entryRequestGeneration.current) return;
+            if (generation !== sessionGeneration.current) return;
             saveEntry(envelope, true, name.trim());
         } catch (error) {
-            if (generation === sessionGeneration.current && entryGeneration === entryRequestGeneration.current) {
+            if (generation === sessionGeneration.current) {
                 setMessage(roomError(error, 'Could not start a room. Check your name and try again.'));
             }
         } finally {
-            if (generation === sessionGeneration.current && entryGeneration === entryRequestGeneration.current) {
-                setBusy(false);
-            }
+            if (generation === sessionGeneration.current) setBusy(false);
         }
     };
 
@@ -407,22 +403,19 @@ export default function Welcome({ laravelVersion }: Props) {
         setBusy(true);
         setMessage('');
         const generation = sessionGeneration.current;
-        const entryGeneration = ++entryRequestGeneration.current;
         try {
             const code = roomCode.trim().toUpperCase();
             const envelope = await requestRoom(`/api/rooms/${encodeURIComponent(code)}/join`, undefined, {
                 name: name.trim(),
             });
-            if (generation !== sessionGeneration.current || entryGeneration !== entryRequestGeneration.current) return;
+            if (generation !== sessionGeneration.current) return;
             saveEntry(envelope, false, name.trim());
         } catch (error) {
-            if (generation === sessionGeneration.current && entryGeneration === entryRequestGeneration.current) {
+            if (generation === sessionGeneration.current) {
                 setMessage(roomError(error, 'Could not join that room. Check the code and try again.'));
             }
         } finally {
-            if (generation === sessionGeneration.current && entryGeneration === entryRequestGeneration.current) {
-                setBusy(false);
-            }
+            if (generation === sessionGeneration.current) setBusy(false);
         }
     };
 
@@ -653,9 +646,8 @@ export default function Welcome({ laravelVersion }: Props) {
                                 <div className="flow-head">
                                     <button
                                         className="back"
+                                        disabled={busy}
                                         onClick={() => {
-                                            entryRequestGeneration.current += 1;
-                                            setBusy(false);
                                             setEntryMode(null);
                                             setMessage('');
                                         }}
