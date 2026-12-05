@@ -27,6 +27,7 @@ export default defineConfig({
         tailwindcss(),
         wgslVitePlugin(),
     ]),
+    base: '/build/',
     server: {
         host: 'localhost',
         watch: { ignored: ['**/storage/**'] },

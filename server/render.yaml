@@ -1,0 +1,132 @@
+services:
+    - type: web
+      name: room-on-fire-api
+      runtime: docker
+      plan: free
+      region: oregon
+      rootDir: server
+      dockerfilePath: ./Dockerfile
+      healthCheckPath: /up
+      autoDeploy: true
+      envVars:
+          - key: APP_ENV
+            value: production
+          - key: APP_DEBUG
+            value: false
+          - key: APP_KEY
+            generateValue: true
+          - key: DATABASE_URL
+            value: sqlite:storage/database.sqlite
+          - key: SESSION_DRIVER
+            value: cookie
+          - key: CACHE_STORE
+            value: memory
+          - key: QUEUE_CONNECTION
+            value: sync
+          - key: BROADCAST_CONNECTION
+            value: reverb
+          - key: SERVER_HOST
+            value: 0.0.0.0
+          - key: SERVER_PORT
+            fromService:
+                name: room-on-fire-api
+                type: web
+                envVarKey: PORT
+          - key: REVERB_APP_ID
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: REVERB_APP_ID
+          - key: REVERB_APP_KEY
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: REVERB_APP_KEY
+          - key: REVERB_APP_SECRET
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: REVERB_APP_SECRET
+          - key: REVERB_HOST
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                property: host
+          - key: REVERB_PORT
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                property: port
+          - key: REVERB_SCHEME
+            value: http
+          - key: VITE_REVERB_PUBLIC_KEY
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: REVERB_APP_KEY
+          - key: VITE_REVERB_HOST
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: RENDER_EXTERNAL_HOSTNAME
+          - key: VITE_REVERB_PORT
+            value: 443
+          - key: VITE_REVERB_SCHEME
+            value: https
+
+    - type: web
+      name: room-on-fire-realtime
+      runtime: docker
+      plan: free
+      region: oregon
+      rootDir: server
+      dockerfilePath: ./Dockerfile
+      autoDeploy: true
+      dockerCommand: ./app reverb:start
+      envVars:
+          - key: APP_ENV
+            value: production
+          - key: APP_DEBUG
+            value: false
+          - key: APP_KEY
+            generateValue: true
+          - key: DATABASE_URL
+            value: sqlite:storage/database.sqlite
+          - key: REVERB_APP_ID
+            value: room-on-fire
+          - key: REVERB_APP_KEY
+            generateValue: true
+          - key: REVERB_APP_SECRET
+            generateValue: true
+          - key: REVERB_HOST
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                property: host
+          - key: REVERB_PORT
+            value: 10000
+          - key: REVERB_SCHEME
+            value: http
+          - key: REVERB_SERVER_HOST
+            value: 0.0.0.0
+          - key: REVERB_SERVER_PORT
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: PORT
+          - key: SERVER_HOST
+            value: 0.0.0.0
+          - key: VITE_REVERB_PUBLIC_KEY
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: REVERB_APP_KEY
+          - key: VITE_REVERB_HOST
+            fromService:
+                name: room-on-fire-realtime
+                type: web
+                envVarKey: RENDER_EXTERNAL_HOSTNAME
+          - key: VITE_REVERB_PORT
+            value: 443
+          - key: VITE_REVERB_SCHEME
+            value: https
