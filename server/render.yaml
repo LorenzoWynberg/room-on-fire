@@ -95,7 +95,7 @@ services:
           - key: REVERB_APP_ID
             value: room-on-fire
           - key: REVERB_APP_KEY
-            generateValue: true
+            value: c0759868f6920532f55f336cdf6979e11635d6ca14e244c0
           - key: REVERB_APP_SECRET
             generateValue: true
           - key: REVERB_HOST
