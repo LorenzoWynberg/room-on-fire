@@ -536,6 +536,12 @@ export default function Welcome({ laravelVersion }: Props) {
               : connectionStatus === 'failed' || connectionStatus === 'disconnected'
                 ? 'Offline'
                 : 'Connecting';
+    const dotClass =
+        connectionStatus === 'connected'
+            ? ''
+            : connectionStatus === 'connecting' || connectionStatus === 'reconnecting'
+              ? 'live-dot--connecting'
+              : 'live-dot--offline';
 
     if (loading) {
         return (
@@ -568,7 +574,7 @@ export default function Welcome({ laravelVersion }: Props) {
                         room on fire
                     </div>
                     <div className="top-right">
-                        <span className="live-dot" />
+                        <span className={`live-dot ${dotClass}`} />
                         {statusLabel} · the group chat, but louder
                     </div>
                 </header>

@@ -90,6 +90,14 @@ button {
     background: #79ae58;
     box-shadow: 0 0 0 3px #79ae5825;
 }
+.live-dot--connecting {
+    background: #e5a83e;
+    box-shadow: 0 0 0 3px #e5a83e25;
+}
+.live-dot--offline {
+    background: #e5484d;
+    box-shadow: 0 0 0 3px #e5484d25;
+}
 .page {
     display: none;
 }
