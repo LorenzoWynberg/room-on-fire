@@ -1,6 +1,9 @@
 package bootstrap
 
 import (
+	"context"
+	"time"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -49,6 +52,16 @@ func Options() laravel.Options {
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
+		Ticks: []laravel.Tick{
+			{
+				Name:  services.RoomTickName,
+				Every: time.Second,
+				When:  func(host laravel.Host) bool { return host.IsServer() },
+				Run: func(ctx context.Context) error {
+					return services.From(ctx).Rooms.Tick(ctx)
+				},
+			},
+		},
 
 		Services: laravel.BuildServices(services.New),
 	}

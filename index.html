@@ -1,97 +1,17 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3ed">
-  <title>Room on Fire — Party mode: ON</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
-    :root{--paper:#f6f3ed;--ink:#20201e;--muted:#77766f;--line:#dcd8cf;--red:#f34f36;--orange:#ffb641;--green:#c9dfad;--white:#fffefa;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Space Grotesk',sans-serif}
-    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh}button,input{font:inherit}button{cursor:pointer;color:inherit}.shell{max-width:1180px;margin:auto;padding:0 48px}.topbar{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:700;letter-spacing:-.8px;font-size:19px}.brand-mark{width:30px;height:30px;background:var(--red);border-radius:50% 50% 50% 12%;display:grid;place-items:center;color:white;font-size:16px;transform:rotate(-12deg)}.brand-mark span{transform:rotate(12deg)}.top-right{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}.live-dot{width:7px;height:7px;border-radius:50%;background:#79ae58;box-shadow:0 0 0 3px #79ae5825}.page{display:none}.page.active{display:block;animation:arrive .32s ease both}@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-    .hero{min-height:calc(100vh - 89px);display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:32px;padding:54px 0 72px}.eyebrow,.kicker{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}.eyebrow{display:flex;align-items:center;gap:9px}.eyebrow:before{content:'';width:20px;height:1px;background:var(--red)}h1{font:700 clamp(62px,8.5vw,104px)/.91 var(--display);letter-spacing:-7px;margin:27px 0 24px;max-width:650px}h1 .fire{color:var(--red);position:relative}h1 .fire:after{content:'✳';font:400 22px var(--sans);position:absolute;right:-28px;top:1px;color:var(--orange);letter-spacing:0}.hero-copy{font-size:16px;line-height:1.7;color:#66645e;max-width:400px;margin:0 0 30px}.actions{display:flex;gap:11px;align-items:center}.btn{border:0;border-radius:7px;padding:15px 21px;font-weight:700;font-size:14px;transition:transform .15s,box-shadow .15s}.btn:hover{transform:translateY(-2px);box-shadow:0 5px 12px #20201e1c}.btn-primary{background:var(--ink);color:white}.btn-secondary{background:transparent;border:1px solid var(--line)}.arrow{font-size:16px;margin-left:10px}.micro{font:11px var(--mono);color:#98968d;margin-top:22px}.art{height:456px;position:relative;display:grid;place-items:center}.art-card{position:absolute;width:326px;height:390px;background:var(--red);border-radius:160px 160px 20px 20px;transform:rotate(7deg);right:53px;top:28px;overflow:hidden}.art-card:before{content:'';position:absolute;inset:12px;border:1px solid #ffffff55;border-radius:inherit}.sun{position:absolute;width:202px;height:202px;border-radius:50%;background:var(--orange);left:61px;top:70px;box-shadow:0 0 0 18px #ffb64127,0 0 0 37px #ffb64118}.flame{position:absolute;z-index:2;left:83px;top:100px;width:162px;height:221px;background:#24231f;border-radius:58% 42% 54% 46%/65% 62% 38% 35%;transform:rotate(17deg)}.flame:before{content:'';position:absolute;width:62px;height:116px;left:48px;top:70px;background:var(--red);border-radius:65% 35% 55% 45%;transform:rotate(-24deg)}.art-label{position:absolute;z-index:3;bottom:29px;left:34px;color:white;font:500 11px var(--mono);letter-spacing:1px}.spark{position:absolute;font-size:34px;color:var(--ink)}.spark.one{top:35px;left:67px}.spark.two{right:18px;bottom:70px;color:var(--red);font-size:24px}.sticker{position:absolute;z-index:4;top:87px;right:25px;width:97px;height:97px;border-radius:50%;background:var(--green);display:grid;place-items:center;text-align:center;font:500 10px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.4px;transform:rotate(12deg);box-shadow:0 3px 0 #20201e}.sticker b{font:700 22px var(--display);display:block;letter-spacing:-1px}.caption{position:absolute;bottom:5px;right:57px;font:11px var(--mono);color:var(--muted)}
-    .flow{max-width:570px;margin:72px auto 100px}.flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}.back{border:0;background:none;padding:7px 0;font-size:13px;color:var(--muted)}.back:hover{color:var(--ink)}.flow-card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:36px 38px;box-shadow:0 10px 35px #29241b08}.flow-card h2{font:700 36px/1.05 var(--display);letter-spacing:-1.7px;margin:12px 0}.flow-card p.sub{color:var(--muted);font-size:14px;margin:0 0 27px;line-height:1.6}.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.choice{border:1px solid var(--line);background:transparent;border-radius:8px;text-align:left;padding:18px;transition:.2s}.choice:hover{border-color:var(--ink);transform:translateY(-2px)}.choice .icon{font-size:22px;display:block;margin-bottom:17px}.choice strong{display:block;font:700 16px var(--display)}.choice small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.field-label{display:block;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:1px;margin:20px 0 8px;color:var(--muted)}.field{width:100%;border:1px solid var(--line);border-radius:7px;background:#fffefa;padding:14px 15px;outline:none;color:var(--ink)}.field:focus{border-color:var(--ink)}.field.code{font:600 20px var(--mono);letter-spacing:6px;text-transform:uppercase}.wide{width:100%;margin-top:15px}.note{font-size:11px;color:var(--muted);margin-top:15px;text-align:center}.lobby-title{display:flex;justify-content:space-between;align-items:start}.room-badge{background:#f1eee7;border-radius:6px;padding:9px 12px;font:500 11px var(--mono);color:var(--muted)}.room-badge b{color:var(--ink);letter-spacing:2px;font-size:14px;margin-left:8px}.player-list{display:grid;gap:9px;margin:22px 0}.player{padding:12px 13px;border:1px solid #e8e4dc;border-radius:7px;display:flex;align-items:center;gap:11px;font-size:13px}.avatar{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-size:15px}.player .you{margin-left:auto;color:#83a965;font:10px var(--mono)}.ready-row{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-top:1px solid var(--line);font-size:13px}.toggle{width:42px;height:24px;border-radius:20px;background:#d8d5cc;border:0;padding:3px;transition:.2s}.toggle:after{content:'';display:block;width:18px;height:18px;background:white;border-radius:50%;transition:.2s}.toggle.on{background:#83a965}.toggle.on:after{transform:translateX(18px)}
-    .round-wrap{max-width:710px;margin:55px auto 90px}.round-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.round-name{font:11px var(--mono);letter-spacing:.7px;color:var(--muted);text-transform:uppercase}.timer{display:flex;align-items:center;gap:8px;font:500 13px var(--mono)}.timer i{width:8px;height:8px;background:var(--red);border-radius:50%;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.35}}.prompt-card{padding:38px 44px 35px;border-radius:12px;background:var(--orange);position:relative;overflow:hidden}.prompt-card:after{content:'?';position:absolute;right:18px;top:-37px;font:700 190px/.9 var(--display);color:#ffffff2e}.prompt-card .kicker{color:#72552a}.prompt-card h2{position:relative;z-index:1;font:700 clamp(30px,5vw,44px)/1.12 var(--display);letter-spacing:-1.6px;margin:17px 0 10px;max-width:545px}.prompt-card p{position:relative;z-index:1;margin:0;color:#765a32;font-size:13px}.answer-box{margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--white);padding:22px}.answer-meta{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.7px}.answer-box textarea{resize:vertical;min-height:91px;border:0;background:transparent;width:100%;outline:none;padding:17px 0;font:500 19px/1.45 var(--display);color:var(--ink)}.answer-box textarea::placeholder{color:#b4b0a8}.answer-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eeeae2;padding-top:14px}.answer-footer .note{margin:0}.votes-list{display:grid;gap:11px;margin-top:23px}.vote-option{width:100%;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:9px;padding:18px 20px;font:500 17px/1.4 var(--display);transition:.2s}.vote-option:hover{border-color:var(--ink);transform:translateY(-2px)}.vote-option.selected{border:2px solid var(--red);padding:17px 19px;background:#fff8f5}.vote-option span{display:block;font:10px var(--mono);color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.8px}.results{display:flex;align-items:center;gap:16px;background:#e5efd9;border-radius:9px;padding:18px;margin-top:20px}.trophy{font-size:28px}.results strong{font:700 16px var(--display)}.results small{display:block;color:#657257;font-size:12px;margin-top:4px}.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:white;border-radius:7px;padding:12px 17px;font:12px var(--mono);transition:.25s;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
-    @media(max-width:760px){.shell{padding:0 23px}.topbar{height:70px}.hero{grid-template-columns:1fr;padding:61px 0 45px;gap:0;min-height:auto}.hero-copy{font-size:15px}.art{height:370px;margin-top:15px}.art-card{width:270px;height:325px;right:calc(50% - 135px);top:12px}.sun{width:164px;height:164px;left:52px;top:63px}.flame{left:70px;top:81px;width:135px;height:186px}.flame:before{left:39px;top:59px}.sticker{right:calc(50% - 163px);top:45px;width:82px;height:82px}.spark.one{left:calc(50% - 155px);top:34px}.caption{right:calc(50% - 125px);bottom:0}h1{letter-spacing:-5px;margin:24px 0}.flow{margin:36px auto 70px}.flow-card{padding:27px 22px}.flow-card h2{font-size:31px}.round-wrap{margin:34px auto 65px}.prompt-card{padding:29px 25px}.prompt-card:after{right:2px;font-size:140px}.answer-box{padding:18px}.round-top{gap:12px}.round-name{font-size:10px}.answer-footer .note{font-size:9px}.btn{padding:13px 16px}}
-    @media(max-width:390px){.top-right{font-size:11px}.actions{align-items:stretch;flex-direction:column;max-width:270px}.actions .btn{width:100%}.choice-grid{grid-template-columns:1fr}.choice{padding:15px}.choice .icon{margin-bottom:8px}.prompt-card h2{font-size:29px}}
-  </style>
-</head>
-<body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand"><div class="brand-mark"><span>✳</span></div>room on fire</div>
-      <div class="top-right"><span class="live-dot"></span><span>the group chat, but louder</span></div>
-    </header>
-
-    <main>
-      <section class="page active" id="home">
-        <div class="hero">
-          <div>
-            <div class="eyebrow">A party game for your people</div>
-            <h1>Make it<br>weird. Make it<br><span class="fire">count.</span></h1>
-            <p class="hero-copy">Ridiculous prompts. Questionable answers. One very loud group chat. Get your friends in a room and let the chaos sort itself out.</p>
-            <div class="actions"><button class="btn btn-primary" onclick="go('setup')">Start a room <span class="arrow">↗</span></button><button class="btn btn-secondary" onclick="joinFromHome()">Join with a code</button></div>
-            <div class="micro">FREE TO PLAY &nbsp;·&nbsp; 3–8 PLAYERS &nbsp;·&nbsp; ZERO GOOD IDEAS REQUIRED</div>
-          </div>
-          <div class="art" aria-label="Illustration of a flame">
-            <span class="spark one">✳</span><span class="spark two">✳</span>
-            <div class="art-card"><div class="sun"></div><div class="flame"></div><div class="art-label">ROOM ON FIRE &nbsp; / &nbsp; EST. RIGHT NOW</div></div>
-            <div class="sticker"><div>good friends<br><b>bad</b> ideas</div></div><div class="caption">FIG. 01 — THE VIBE</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="setup">
-        <div class="flow">
-          <div class="flow-head"><button class="back" onclick="go('home')">← &nbsp; Back</button><span class="kicker">01 / Get together</span></div>
-          <div class="flow-card">
-            <div class="kicker">Pick your entrance</div><h2>How are we<br>getting into this?</h2><p class="sub">One of you starts a room. Everyone else piles in.</p>
-            <div class="choice-grid">
-              <button class="choice" onclick="createRoom()"><span class="icon">🔥</span><strong>Start a room</strong><small>You’re the host. Naturally.</small></button>
-              <button class="choice" onclick="showJoin()"><span class="icon">🔑</span><strong>Join a room</strong><small>Got a code from a friend?</small></button>
-            </div>
-            <div id="joinForm" hidden><label class="field-label" for="roomCode">Room code</label><input class="field code" id="roomCode" maxlength="4" placeholder="ABCD" autocomplete="off"><button class="btn btn-primary wide" onclick="joinRoom()">Let me in <span class="arrow">↗</span></button><div class="note">Ask the host for their four-letter code.</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="lobby">
-        <div class="flow">
-          <div class="flow-head"><button class="back" onclick="go('setup')">← &nbsp; Back</button><span class="kicker">02 / The pregame</span></div>
-          <div class="flow-card">
-            <div class="lobby-title"><div><div class="kicker">You made it</div><h2>Room’s warming up.</h2><p class="sub">Waiting on the usual suspects...</p></div><div class="room-badge">ROOM <b id="lobbyCode">M8QF</b></div></div>
-            <div class="player-list"><div class="player"><span class="avatar" style="background:#f5d9cc">🧑🏻‍🚀</span><b>You</b><span class="you">HOST</span></div><div class="player"><span class="avatar" style="background:#e4ebd6">🧑🏽‍🎤</span><b>Sam</b><span class="you">READY</span></div><div class="player"><span class="avatar" style="background:#e8dff0">🧑🏼‍🍳</span><b>Alex</b><span class="you">READY</span></div><div class="player" id="fourthPlayer"><span class="avatar" style="background:#fae9bc">🧑🏾‍🎨</span><b>Jordan</b><span class="you">READY</span></div></div>
-            <div class="ready-row"><span>Are you ready to cause a scene?</span><button id="readyToggle" class="toggle on" aria-label="Toggle ready" onclick="toggleReady()"></button></div>
-            <button class="btn btn-primary wide" onclick="go('round')">Start the chaos <span class="arrow">↗</span></button><div class="note">4 PLAYERS &nbsp;·&nbsp; ROUND 1 OF 5</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page" id="round">
-        <div class="round-wrap">
-          <div class="round-top"><div class="round-name">ROUND 1 &nbsp; / &nbsp; THE WARM-UP</div><div class="timer"><i></i><span id="timer">00:30</span></div></div>
-          <div class="prompt-card"><div class="kicker">Your prompt</div><h2>What’s the worst thing to hear from your pilot?</h2><p>Make us laugh. You have 30 seconds.</p></div>
-          <div id="answerPanel" class="answer-box"><div class="answer-meta"><span>Your answer</span><span id="charCount">0 / 120</span></div><textarea id="answer" maxlength="120" placeholder="Type your masterpiece here..."></textarea><div class="answer-footer"><span class="note">Keep it short. Keep it cursed.</span><button class="btn btn-primary" onclick="submitAnswer()">Lock it in ↗</button></div></div>
-          <div id="votePanel" hidden><div class="kicker" style="margin:26px 0 10px">Pick the one that got you</div><div class="votes-list"><button class="vote-option" onclick="vote(this)"><span>Anonymous answer</span>“I’ve turned off the seatbelt sign. Emotionally.”</button><button class="vote-option" onclick="vote(this)"><span>Anonymous answer</span>“So, does anyone here know how to land a plane?”</button><button class="vote-option" onclick="vote(this)"><span>Anonymous answer</span>“We’re about to experience some ✨ character development ✨”</button></div><div id="voteResult" class="results" hidden><div class="trophy">🏆</div><div><strong>Vote locked. You have excellent taste.</strong><small>The room will find out who wrote it soon enough.</small></div></div></div>
-        </div>
-      </section>
-    </main>
-  </div>
-  <div class="toast" id="toast"></div>
-  <script>
-    const pages=[...document.querySelectorAll('.page')];
-    function go(id){pages.forEach(p=>p.classList.toggle('active',p.id===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='round')startTimer()}
-    function showJoin(){document.getElementById('joinForm').hidden=false;document.getElementById('roomCode').focus()}
-    function joinFromHome(){go('setup');setTimeout(showJoin,100)}
-    function createRoom(){document.getElementById('lobbyCode').textContent=Math.random().toString(36).slice(2,6).toUpperCase();go('lobby')}
-    function joinRoom(){let code=document.getElementById('roomCode').value.trim().toUpperCase();if(code.length<4){toast('Pop in a four-letter room code first.');return}document.getElementById('lobbyCode').textContent=code.slice(0,4);go('lobby')}
-    function toggleReady(){const b=document.getElementById('readyToggle');b.classList.toggle('on');toast(b.classList.contains('on')?'You’re ready. Let’s go.':'No rush. Take a breath.')}
-    document.getElementById('roomCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/[^a-z0-9]/gi,'').toUpperCase());
-    const answer=document.getElementById('answer');answer.addEventListener('input',()=>document.getElementById('charCount').textContent=answer.value.length+' / 120');
-    function submitAnswer(){if(!answer.value.trim()){toast('Your adoring public awaits an answer.');answer.focus();return}document.getElementById('answerPanel').hidden=true;document.getElementById('votePanel').hidden=false;document.getElementById('timer').textContent='VOTE';}
-    function vote(btn){document.querySelectorAll('.vote-option').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');document.getElementById('voteResult').hidden=false;toast('Vote locked in!')}
-    let clock;function startTimer(){clearInterval(clock);let seconds=30;document.getElementById('answerPanel').hidden=false;document.getElementById('votePanel').hidden=true;answer.value='';document.getElementById('charCount').textContent='0 / 120';document.getElementById('timer').textContent='00:30';clock=setInterval(()=>{seconds=Math.max(0,seconds-1);document.getElementById('timer').textContent='00:'+String(seconds).padStart(2,'0');if(!seconds){clearInterval(clock);document.getElementById('timer').textContent='TIME';toast('Time’s up! Lock in your answer.') }},1000)}
-    let toastTimer;function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-  </script>
-</body>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#f6f3ed">
+        <title>Room on Fire</title>
+    </head>
+    <body style="margin:0;background:#f6f3ed;color:#20201e;font:16px/1.6 system-ui,sans-serif">
+        <main style="max-width:720px;margin:12vh auto;padding:24px">
+            <p style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#77766f">The party game for your people</p>
+            <h1 style="font-size:clamp(44px,9vw,84px);line-height:.95;letter-spacing:-.06em">Make it weird.<br>Make it count.</h1>
+            <p>The playable room flow now lives in the Room on Fire app.</p>
+            <a href="http://localhost:8000" style="display:inline-block;margin-top:12px;border-radius:7px;background:#20201e;color:#fffefa;padding:13px 18px;text-decoration:none;font-weight:700">Open the game ↗</a>
+        </main>
+    </body>
 </html>
