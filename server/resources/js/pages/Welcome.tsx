@@ -310,6 +310,19 @@ export default function Welcome({ laravelVersion }: Props) {
         }
     }, [connectionStatus, fetchRoom]);
 
+    const inRoom = Boolean(room && playerToken);
+    useEffect(() => {
+        if (!inRoom) return;
+        // Broadcasts can fail silently, so poll as a fallback; stale snapshots are ignored by revision.
+        const interval = window.setInterval(
+            () => {
+                if (document.visibilityState === 'visible') void fetchRoom(true);
+            },
+            connectionStatus === 'connected' ? 5000 : 2000,
+        );
+        return () => window.clearInterval(interval);
+    }, [connectionStatus, fetchRoom, inRoom]);
+
     useEffect(() => {
         if (!room || room.phase !== 'voting' || ownAnswerID !== undefined) return;
         const lookup = `${room.code}:${room.round}`;

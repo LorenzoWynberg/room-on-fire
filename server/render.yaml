@@ -47,18 +47,18 @@ services:
                 name: room-on-fire-realtime
                 type: web
                 envVarKey: REVERB_APP_SECRET
+          # Free Render web services can't receive private network traffic, so
+          # publish to the realtime service over its public HTTPS address.
+          # Publishes are signed with REVERB_APP_SECRET.
           - key: REVERB_HOST
             fromService:
                 name: room-on-fire-realtime
                 type: web
-                property: host
+                envVarKey: RENDER_EXTERNAL_HOSTNAME
           - key: REVERB_PORT
-            fromService:
-                name: room-on-fire-realtime
-                type: web
-                property: port
+            value: 443
           - key: REVERB_SCHEME
-            value: http
+            value: https
           - key: VITE_REVERB_PUBLIC_KEY
             fromService:
                 name: room-on-fire-realtime
